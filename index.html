@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Our Baby Time</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" id="dynamic-manifest">
+    <link rel="icon" id="dynamic-favicon">
+    <link rel="apple-touch-icon" id="dynamic-apple-icon">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgBeige: '#F8F4EC',
+                        accentPink: '#FF8BA7',
+                        accentPinkDark: '#F472B6',
+                    },
+                    fontFamily: {
+                        round: ['"Zen Maru Gothic"', 'sans-serif'],
+                    },
+                    spacing: {
+                        'safe-bottom': 'env(safe-area-inset-bottom)',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Zen Maru Gothic', 'sans-serif';
+            -webkit-tap-highlight-color: transparent;
+            background-color: #F8F4EC;
+            color: #5a5a5a;
+        }
+        /* スクロールバーを非表示 */
+        ::-webkit-scrollbar { display: none; }
+        
+        /* 日本語の改行をいい感じにする */
+        .text-balance-jp {
+            text-wrap: balance;
+            word-break: keep-all;
+            overflow-wrap: anywhere;
+        }
+
+        /* アニメーション */
+        @keyframes float-moon {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+        }
+        @keyframes float-star {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-7px) rotate(-5deg); }
+        }
+        
+        .animate-moon { animation: float-moon 4s ease-in-out infinite; }
+        .animate-star { animation: float-star 5s ease-in-out 1s infinite; }
+
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; opacity: 0; transform: translateY(10px); }
+        @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+        .bounce-click:active { transform: scale(0.95); transition: transform 0.1s; }
+
+        /* iPhoneのノッチ対応 */
+        .safe-padding-bottom {
+            padding-bottom: max(180px, env(safe-area-inset-bottom) + 180px);
+        }
+
+        /* トースト */
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 50px;
+            padding: 16px;
+            position: fixed;
+            z-index: 100;
+            left: 50%;
+            bottom: 120px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+            font-weight: bold;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        #toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 130px;
+        }
+
+        /* Boltの "By..." ロゴを非表示 */
+        a[href*="bolt.new"][style*="position: fixed"],
+        div[style*="position: fixed"][style*="bottom: 10px"] {
+            display: none !important;
+            visibility: hidden !important;
+            pointer-events: none !important;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden select-none bg-[#F8F4EC]">
+
+    <!-- メインエリア -->
+    <div id="app" class="flex-1 overflow-y-auto scroll-smooth safe-padding-bottom"></div>
+
+    <!-- ナビゲーション -->
+    <nav class="fixed bottom-0 left-0 w-full bg-[#F8F4EC]/95 backdrop-blur-md border-t border-stone-200/50 pt-2 z-40 pb-safe-bottom">
+        <div class="flex justify-around items-end max-w-md mx-auto h-16 px-4 mb-2">
+            <button onclick="window.app.switchTab('home')" id="nav-home" class="flex flex-col items-center justify-end pb-3 w-16 h-full text-stone-400 transition-colors">
+                <i class="fa-solid fa-house text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">ホーム</span>
+            </button>
+
+            <!-- カードボタン（中央） -->
+            <button onclick="window.app.switchTab('card')" class="group relative -top-4 bounce-click flex flex-col items-center">
+                <div id="nav-card-bg" class="w-14 h-14 rounded-full shadow-lg bg-accentPink text-white flex items-center justify-center transition-all duration-300 border-4 border-[#F8F4EC]">
+                    <i class="fa-solid fa-layer-group text-lg"></i>
+                </div>
+                <span id="nav-card-text" class="text-[10px] font-bold whitespace-nowrap text-stone-400 mt-1 transition-colors">
+                    カード
+                </span>
+            </button>
+
+            <button onclick="window.app.switchTab('log')" id="nav-log" class="flex flex-col items-center justify-end pb-3 w-16 h-full text-stone-400 transition-colors">
+                <i class="fa-solid fa-book-open text-xl mb-1"></i>
+                <span class="text-[10px] font-bold">ログ</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- メモモーダル -->
+    <div id="memo-modal" class="fixed inset-0 bg-stone-800/40 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-300 flex items-end sm:items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl mb-6 sm:mb-0 transform transition-transform duration-300 translate-y-10 relative overflow-hidden" id="memo-modal-content">
+            <div class="absolute top-0 left-0 w-full h-2 bg-stone-100"></div>
+            <div class="relative z-10">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-sm font-bold text-stone-500 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-fancy text-accentPink"></i> メモを書く
+                    </h3>
+                    <button onclick="window.app.closeMemoModal()" class="w-8 h-8 bg-stone-100 rounded-full flex items-center justify-center text-stone-400 hover:bg-stone-200">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="bg-[#F8F4EC] p-4 rounded-2xl mb-4 border border-stone-100">
+                    <p id="modal-question-text" class="text-sm text-stone-700 font-bold leading-relaxed text-balance-jp">質問...</p>
+                </div>
+                <textarea id="memo-input" class="w-full bg-white border-2 border-stone-100 rounded-2xl p-3 h-32 focus:ring-2 focus:ring-accentPink/50 focus:border-accentPink outline-none resize-none text-base text-stone-700 placeholder-stone-300" placeholder="今の気持ちを残そう..."></textarea>
+                <div class="mt-4">
+                    <button onclick="window.app.saveMemo()" class="w-full bg-stone-700 text-white rounded-xl py-3.5 font-bold text-sm shadow-lg shadow-stone-200 active:scale-95 transition-transform flex justify-center items-center gap-2">
+                        <i class="fa-solid fa-check"></i> 保存する
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 削除確認モーダル -->
+    <div id="delete-modal" class="fixed inset-0 bg-stone-800/40 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-xs rounded-[2rem] p-6 shadow-2xl text-center transform transition-all scale-95 opacity-0" id="delete-modal-content">
+            <div class="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-trash-can text-xl"></i>
+            </div>
+            <h3 class="text-lg font-bold text-stone-700 mb-2">削除しますか？</h3>
+            <p class="text-xs text-stone-400 mb-6">このメモは元に戻せません。</p>
+            <div class="flex gap-3">
+                <button onclick="window.app.closeDeleteModal()" class="flex-1 py-3 rounded-xl bg-stone-100 text-stone-500 font-bold text-sm">キャンセル</button>
+                <button onclick="window.app.executeDelete()" class="flex-1 py-3 rounded-xl bg-red-500 text-white font-bold text-sm shadow-lg shadow-red-200">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- トースト通知 -->
+    <div id="toast">保存しました！✨</div>
+
+    <!-- JavaScript -->
+    <script>
+        const app = {
+            data: {
+                categories: [
+                    {
+                        id: 'pink', title: '気持ちをシェア', subtitle: 'Feelings',
+                        color: 'bg-[#FCE7F3]', waveColor: '#FBCFE8', text: 'text-[#DB2777]', icon: 'fa-heart',
+                        questions: [
+                            { q: '妊娠前と今とで変わったことは何かある？', en: 'What has changed since before pregnancy?' },
+                            { q: '妊娠を機に「変わりたい」「成長したい」と感じることは？', en: 'Is there anything you want to change or improve?' },
+                            { q: '妊娠が分かったときどんな気持ちになった？', en: 'How did you feel when you found out?' },
+                            { q: '妊娠していちばん嬉しかったことは何？', en: 'What has been the happiest moment?' },
+                            { q: '妊娠していちばん不安に感じることは何？', en: 'What are you most anxious about?' },
+                        ]
+                    },
+                    {
+                        id: 'orange', title: '出産をイメージ', subtitle: 'Birth',
+                        color: 'bg-[#FFEDD5]', waveColor: '#FED7AA', text: 'text-[#EA580C]', icon: 'fa-sun',
+                        questions: [
+                            { q: '話題にしづらいけど本当は話したいことは？', en: 'Is there anything difficult to bring up but you want to discuss?' },
+                            { q: '出産についてどんなイメージを持っている？', en: 'What is your image of childbirth?' },
+                            { q: '出産時にパートナーや家族にいてほしい？どうして？', en: 'Do you want your partner/family present at birth? Why?' },
+                            { q: '妊娠や出産で「大切にしたいこと」は何？', en: 'What do you want to cherish during pregnancy and birth?' },
+                            { q: '妊娠・出産を通して 家族としてどんなふうに 成長したい?', en: 'How would you like to grow as a family through pregnancy and giving birth?' },
+                        ]
+                    },
+                    {
+                        id: 'blue', title: '育児を考える', subtitle: 'Parenting',
+                        color: 'bg-[#DBEAFE]', waveColor: '#BFDBFE', text: 'text-[#2563EB]', icon: 'fa-baby',
+                        questions: [
+                            { q: '赤ちゃんが産まれたらどんな遊びを一緒にしたい？', en: 'What kind of games do you want to play with the baby?' },
+                            { q: '赤ちゃんにどんなことを伝えてきたい？', en: 'What values do you want to pass on?' },
+                            { q: '赤ちゃんが産まれたらどんな生活になると思う？', en: 'What do you think life will be like?' },
+                            { q: 'これからの育児で「一番楽しみ」なことは？', en: 'What are you looking forward to most?' },
+                            { q: 'これからの育児で「一番不安」なことは？', en: 'What are you most worried about?' },
+                        ]
+                    },
+                    {
+                        id: 'green', title: '家族・パートナー', subtitle: 'Family',
+                        color: 'bg-[#DCFCE7]', waveColor: '#BBF7D0', text: 'text-[#16A34A]', icon: 'fa-users',
+                        questions: [
+                            { q: 'パートナーや家族が不安を感じていたらどう支えたい？', en: 'How would you support your partner/family if they feel anxious?' },
+                            { q: 'パートナー・家族に感謝していることは何？', en: 'What do you appreciate about your partner/family?' },
+                            { q: 'パートナーや家族にしてもらって嬉しかったことは？', en: 'What made you happy that they did for you?' },
+                            { q: '不安を感じたときどんなふうにサポートしてほしい？', en: 'How do you want to be supported when anxious?' },
+                            { q: 'お互いに支え合うためにどんなことができそう？', en: 'What can we do to support each other?' },
+                        ]
+                    },
+                    {
+                        id: 'purple', title: '自分自身', subtitle: 'Me Time',
+                        color: 'bg-[#F3E8FF]', waveColor: '#E9D5FF', text: 'text-[#9333EA]', icon: 'fa-star',
+                        questions: [
+                            { q: '自分が子どもだった頃の思い出で、親にしてもらって嬉しかったことは？', en: 'What is a happy childhood memory with your parents?' },
+                            { q: '自分の親や家族に話したいこと、聞きたいことはある？', en: 'Is there anything you want to ask or tell your parents?' },
+                            { q: '大事にしたい「自分だけの時間」どんなもの？', en: 'What kind of "me time" do you want to cherish?' },
+                            { q: '妊娠期の食事や体調管理について思うことは？', en: 'Thoughts on diet and health management?' },
+                            { q: '赤ちゃんの名前についてどう考えてる？', en: 'Any thoughts on the baby\'s name?' },
+                        ]
+                    },
+                    {
+                        id: 'red', title: '未来を描く', subtitle: 'Future',
+                        color: 'bg-[#FEE2E2]', waveColor: '#FECACA', text: 'text-[#DC2626]', icon: 'fa-wand-magic-sparkles',
+                        questions: [
+                            { q: '家族で過ごす「理想の休日」はどんなもの？', en: 'What is your ideal family holiday?' },
+                            { q: '妊娠中に「これを一緒にやってみたいな」と思うことは？', en: 'What do you want to do together during pregnancy?' },
+                            { q: '大事にしたい家族の時間ってどんな時間？', en: 'What kind of family time do you want to value?' },
+                            { q: '産後に家族でやりたいこと、楽しみにしていることは？', en: 'What do you look forward to doing after birth?' },
+                            { q: 'これから家族として一緒に大切にしたいことは何？', en: 'What do you want to cherish together as a family?' },
+                        ]
+                    },
+                ],
+                memos: [] // 保存されたメモ
+            },
+            state: {
+                tab: 'home', // 'home', 'list', 'card', 'log'
+                mode: 'infinite', // 'infinite', 'category'
+                queue: [], // カテゴリモード時の質問キュー
+                progress: 0, // カテゴリモード時の進捗
+                currentCategory: null, // 現在選択中のカテゴリ
+                currentCard: null, // 現在表示中のカード
+                deletingId: null // 削除確認中のメモID
+            },
+
+            // アプリ初期化
+            init: function() {
+                try {
+                    // v5_memos をキーにしてローカルストレージからメモを読み込む
+                    const saved = localStorage.getItem('ourBabyTime_v5_memos');
+                    if (saved) this.data.memos = JSON.parse(saved);
+                } catch (e) { 
+                    console.error("メモの読み込みに失敗:", e);
+                }
+
+                this.generateAssets(); // PWA用のアセットを動的生成
+                this.renderHome(); // ホーム画面を描画
+                this.updateNav(); // ナビゲーションの状態を更新
+            },
+
+            // PWA用アセット（アイコン、マニフェスト）を動的生成
+            generateAssets: function() {
+                const canvas = document.createElement('canvas');
+                canvas.width = 512; canvas.height = 512;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#F8F4EC'; ctx.fillRect(0, 0, 512, 512);
+                ctx.beginPath(); ctx.moveTo(0, 300); ctx.bezierCurveTo(150, 200, 350, 400, 512, 300);
+                ctx.lineTo(512, 512); ctx.lineTo(0, 512); ctx.closePath();
+                const gradient = ctx.createLinearGradient(0, 300, 0, 512);
+                gradient.addColorStop(0, '#FBCFE8'); gradient.addColorStop(1, '#F472B6');
+                ctx.fillStyle = gradient; ctx.fill();
+                ctx.beginPath(); ctx.arc(420, 100, 40, 0, Math.PI * 2); ctx.fillStyle = '#FEF08A'; ctx.fill();
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath(); ctx.arc(410, 90, 35, 0, Math.PI * 2); ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.fillStyle = '#FBBF24';
+                this.drawStar(ctx, 360, 130, 5, 15, 7);
+                ctx.fillStyle = '#57534E'; ctx.font = 'bold 80px "Zen Maru Gothic", sans-serif';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('Our', 256, 180); ctx.fillText('Baby', 256, 260); ctx.fillText('Time', 256, 340);
+                
+                const dataUrl = canvas.toDataURL('image/png');
+                const linkFavicon = document.getElementById('dynamic-favicon');
+                const linkApple = document.getElementById('dynamic-apple-icon');
+                if(linkFavicon) linkFavicon.href = dataUrl;
+                if(linkApple) linkApple.href = dataUrl;
+                
+                const manifest = { name: "Our Baby Time", short_name: "BabyTime", start_url: ".", display: "standalone", background_color: "#F8F4EC", theme_color: "#F8F4EC", icons: [{ src: dataUrl, sizes: "512x512", type: "image/png" }] };
+                const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+                document.getElementById('dynamic-manifest').setAttribute('href', URL.createObjectURL(blob));
+            },
+            // 星を描画するヘルパー関数
+            drawStar: function(ctx, cx, cy, spikes, outerRadius, innerRadius) {
+                let rot = Math.PI / 2 * 3; let x = cx; let y = cy; let step = Math.PI / spikes;
+                ctx.beginPath(); ctx.moveTo(cx, cy - outerRadius);
+                for (let i = 0; i < spikes; i++) {
+                    x = cx + Math.cos(rot) * outerRadius; y = cy + Math.sin(rot) * outerRadius; ctx.lineTo(x, y); rot += step;
+                    x = cx + Math.cos(rot) * innerRadius; y = cy + Math.sin(rot) * innerRadius; ctx.lineTo(x, y); rot += step;
+                }
+                ctx.lineTo(cx, cy - outerRadius); ctx.closePath(); ctx.fill();
+            },
+
+            // タブ切り替え
+            switchTab: function(tabName) {
+                // カードタブが押されたが、まだカードが選ばれていない場合
+                if (tabName === 'card' && !this.state.currentCard) {
+                    this.shuffleAll(); // ランダムモードを開始
+                    return;
+                }
+                this.state.tab = tabName;
+                this.updateNav(); // ナビゲーションのハイライト更新
+                
+                // 画面描画
+                if (tabName === 'home') this.renderHome();
+                if (tabName === 'list') this.renderList();
+                if (tabName === 'log') this.renderLog();
+                if (tabName === 'card') this.renderCard();
+            },
+
+            // ナビゲーションのハイライト更新
+            updateNav: function() {
+                const homeBtn = document.getElementById('nav-home');
+                const logBtn = document.getElementById('nav-log');
+                const cardBg = document.getElementById('nav-card-bg');
+                const cardText = document.getElementById('nav-card-text');
+
+                // 全ての色を一旦リセット
+                homeBtn.className = 'flex flex-col items-center justify-end pb-3 w-16 h-full text-stone-400 transition-colors';
+                logBtn.className = 'flex flex-col items-center justify-end pb-3 w-16 h-full text-stone-400 transition-colors';
+                
+                let bgClass = 'bg-accentPink';
+                let textClass = 'text-stone-400';
+
+                // 現在のタブに応じて色をアクティブに変更
+                if (this.state.tab === 'home' || this.state.tab === 'list') {
+                    homeBtn.className = 'flex flex-col items-center justify-end pb-3 w-16 h-full text-accentPink transition-colors';
+                } else if (this.state.tab === 'card') {
+                    bgClass = 'bg-accentPinkDark scale-110'; // 中央ボタンを強調
+                    textClass = 'text-accentPink font-bold';
+                } else if (this.state.tab === 'log') {
+                    logBtn.className = 'flex flex-col items-center justify-end pb-3 w-16 h-full text-accentPink transition-colors';
+                }
+
+                cardBg.className = `w-14 h-14 rounded-full shadow-lg ${bgClass} text-white flex items-center justify-center transition-all duration-300 border-4 border-[#F8F4EC]`;
+                cardText.className = `text-[10px] font-bold whitespace-nowrap mt-1 transition-colors ${textClass}`;
+            },
+
+            // カテゴリを選択
+            selectCategory: function(catId) {
+                const category = this.data.categories.find(c => c.id === catId);
+                this.state.currentCategory = category;
+                this.state.mode = 'category'; // カテゴリモードに設定
+                // 質問をシャッフルしてキューに入れる
+                const shuffledQuestions = [...category.questions].sort(() => Math.random() - 0.5);
+                this.state.queue = shuffledQuestions;
+                this.state.progress = 0; // 進捗をリセット
+                this.setCurrentCardFromQueue(category); // 最初のカードをセット
+                this.state.tab = 'card';
+                this.updateNav();
+                this.renderCard();
+            },
+
+            // キューから現在のカードを設定
+            setCurrentCardFromQueue: function(cat) {
+                const q = this.state.queue[this.state.progress];
+                this.state.currentCard = { ...q, catId: cat.id, catTitle: cat.title, color: cat.color, waveColor: cat.waveColor, text: cat.text };
+            },
+
+            // ランダムモードを開始
+            shuffleAll: function() {
+                this.state.currentCategory = null; // カテゴリはなし
+                this.state.mode = 'infinite'; // 無限モード
+                this.pickRandomCardInfinite(); // ランダムに1枚引く
+                this.state.tab = 'card';
+                this.updateNav();
+                this.renderCard();
+            },
+
+            // 無限モードでランダムに1枚引く
+            pickRandomCardInfinite: function() {
+                // 全ての質問をフラットな配列にする
+                const allQ = this.data.categories.flatMap(cat => cat.questions.map(q => ({ ...q, catId: cat.id, catTitle: cat.title, color: cat.color, waveColor: cat.waveColor, text: cat.text })));
+                const randomQ = allQ[Math.floor(Math.random() * allQ.length)];
+                this.state.currentCard = randomQ;
+            },
+
+            // リストから特定のカードを選択（ログや一覧から飛ぶ用）
+            selectSpecificCard: function(questionText, catId) {
+                const category = this.data.categories.find(c => c.id === catId);
+                const question = category.questions.find(q => q.q === questionText);
+                this.state.currentCategory = category;
+                this.state.mode = 'infinite'; // 特定カード表示時は無限モード扱い
+                this.state.currentCard = { ...question, catId: category.id, catTitle: category.title, color: category.color, waveColor: category.waveColor, text: category.text };
+                this.state.tab = 'card';
+                this.updateNav();
+                this.renderCard();
+            },
+
+            // 次のカードへ
+            goNext: function() {
+                if (this.state.mode === 'infinite') {
+                    // 無限モードなら、またランダムに引く
+                    this.pickRandomCardInfinite();
+                    this.renderCard();
+                } else {
+                    // カテゴリモード
+                    if (this.state.progress < this.state.queue.length - 1) {
+                        // まだキューに残りがある
+                        this.state.progress++;
+                        this.setCurrentCardFromQueue(this.state.currentCategory);
+                        this.renderCard();
+                    } else {
+                        // キューを使い果たした（完了）
+                        this.renderCompletion();
+                    }
+                }
+            },
+
+            // 波形のSVGデータを生成
+            getWaveSVG: function(color) {
+                // このSVGパスが波の形を定義しています
+                const svg = `<svg viewBox="0 0 500 250" xmlns="http://www.w3.org/2000/svg"><path d="M0,150 C150,260 350,40 500,150 L500,250 L0,250 Z" fill="${color}" /></svg>`;
+                // SVGをBase64エンコードしてCSSのURLとして使えるようにする
+                return `url("data:image/svg+xml;base64,${btoa(svg)}")`;
+            },
+
+            // ホーム画面を描画
+            renderHome: function() {
+                const el = document.getElementById('app');
+                let html = `
+                    <div class="pt-12 px-5 max-w-md mx-auto fade-in">
+                        <div class="text-center mb-10">
+                            <h1 class="text-3xl font-bold text-stone-600 mb-2 tracking-wide relative inline-block">
+                                <span class="relative z-10">Our Baby Time</span>
+                                <!-- 黄色のアンダーライン -->
+                                <span class="absolute -bottom-1 left-0 w-full h-3 bg-yellow-100 -z-0 rounded-full transform -rotate-1"></span>
+                            </h1>
+                            <p class="text-xs text-stone-400 mt-2 font-bold">妊娠期の気持ちをシェアするアプリ</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                `;
+                this.data.categories.forEach((cat) => {
+                    const waveBg = this.getWaveSVG(cat.waveColor);
+                    
+                    // ★★★ 角丸を 'rounded-3xl' に統一 ★★★
+                    const borderRadiusClass = 'rounded-3xl'; // 大きめの角丸で統一
+
+                    html += `
+                        <button onclick="window.app.selectCategory('${cat.id}')" 
+                            class="${cat.color} ${borderRadiusClass} relative p-4 shadow-sm hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-center text-center aspect-square overflow-hidden group">
+                            
+                            <!-- 波形の背景 (中身のデザイン) -->
+                            <div class="absolute bottom-0 left-0 w-full h-1/2 opacity-70" style="background-image: ${waveBg}; background-size: cover; background-repeat: no-repeat; background-position: bottom;"></div>
+                            
+                            <!-- アイコン (中身のデザイン) -->
+                            <div class="relative z-10 w-12 h-12 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-full mb-3 ${cat.text} shadow-sm group-hover:scale-110 transition-transform">
+                                <i class="fa-solid ${cat.icon} text-xl"></i>
+                            </div>
+                            <!-- テキスト (中身のデザイン) -->
+                            <h3 class="relative z-10 font-bold text-sm text-stone-700">${cat.title}</h3>
+                            <p class="relative z-10 text-[10px] opacity-60 mt-1 text-stone-600 font-bold">${cat.subtitle}</p>
+                        </button>
+                    `;
+                });
+                html += `
+                        </div>
+                        <!-- ボタン -->
+                        <div class="mt-8 space-y-3">
+                             <button onclick="window.app.shuffleAll()" class="w-full bg-stone-700 text-white p-5 rounded-2xl flex items-center justify-center gap-3 shadow-lg shadow-stone-300 active:scale-95 transition-transform">
+                                <i class="fa-solid fa-shuffle"></i>
+                                <span class="font-bold">全カードからランダムに引く</span>
+                             </button>
+                             <button onclick="window.app.switchTab('list')" class="w-full bg-white text-stone-500 p-4 rounded-2xl flex items-center justify-center gap-3 shadow-sm border border-stone-100 active:scale-95 transition-transform">
+                                <i class="fa-solid fa-list-ul text-stone-400"></i>
+                                <span class="font-bold text-sm">全ての質問リストを見る</span>
+                             </button>
+                        </div>
+                    </div>
+                `;
+                el.innerHTML = html;
+            },
+
+            // 質問一覧画面を描画
+            renderList: function() {
+                const el = document.getElementById('app');
+                let html = `
+                    <div class="pt-10 px-4 max-w-md mx-auto fade-in">
+                        <div class="text-center mb-6 relative">
+                            <!-- 戻るボタン -->
+                            <button onclick="window.app.switchTab('home')" class="absolute left-0 top-1 text-stone-400 w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100">
+                                <i class="fa-solid fa-arrow-left"></i>
+                            </button>
+                            <h1 class="text-xl font-bold text-stone-700 inline-block pt-1">質問カード一覧</h1>
+                        </div>
+                        <div class="space-y-6">
+                `;
+                this.data.categories.forEach(cat => {
+                    html += `
+                        <div>
+                            <!-- カテゴリ見出し -->
+                            <div class="flex items-center gap-2 mb-3 px-1">
+                                <div class="w-6 h-6 rounded-full flex items-center justify-center bg-white ${cat.text} shadow-sm text-xs">
+                                    <i class="fa-solid ${cat.icon}"></i>
+                                </div>
+                                <h3 class="font-bold text-sm text-stone-600">${cat.title}</h3>
+                            </div>
+                            <div class="space-y-2">
+                    `;
+                    // 質問リスト
+                    cat.questions.forEach(q => {
+                        const escapedQ = q.q.replace(/'/g, "\\'"); // ' をエスケープ
+                        html += `
+                            <button onclick="window.app.selectSpecificCard('${escapedQ}', '${cat.id}')" class="w-full text-left bg-white p-4 rounded-xl border border-stone-100 shadow-sm active:scale-[0.98] transition-transform hover:bg-stone-50">
+                                <p class="text-sm font-bold text-stone-700 leading-relaxed text-balance-jp">${q.q}</p>
+                                <p class="text-[10px] text-stone-400 mt-1 font-serif italic">${q.en}</p>
+                            </button>
+                        `;
+                    });
+                    html += `</div></div>`;
+                });
+                html += `</div></div>`;
+                el.innerHTML = html;
+            },
+
+            // カード表示画面を描画
+            renderCard: function() {
+                const c = this.state.currentCard;
+                if (!c) return;
+                const el = document.getElementById('app');
+                const waveBg = this.getWaveSVG(c.waveColor);
+                
+                let progressHtml = '';
+                let nextBtnText = '次のカード';
+                let nextBtnIcon = 'fa-chevron-right';
+
+                if (this.state.mode === 'category') {
+                    // カテゴリモード時の進捗表示
+                    const current = this.state.progress + 1;
+                    const total = this.state.queue.length;
+                    progressHtml = `<span class="bg-white/50 text-stone-600 text-[10px] font-bold px-2 py-1 rounded-full ml-2 border border-white/50">${current} / ${total}</span>`;
+                    if (current === total) {
+                        nextBtnText = 'これで終了'; // 最後のカード
+                        nextBtnIcon = 'fa-flag-checkered';
+                    }
+                } else {
+                    // 無限モード時の表示
+                    progressHtml = `<span class="bg-white/50 text-stone-600 text-[10px] font-bold px-2 py-1 rounded-full ml-2 border border-white/50"><i class="fa-solid fa-infinity text-[8px]"></i></span>`;
+                }
+
+                el.innerHTML = `
+                    <div class="flex flex-col min-h-[80vh] max-w-md mx-auto relative px-6 py-6 justify-center fade-in">
+                       <!-- カード本体 -->
+                       <div class="relative w-full aspect-[3/4] ${c.color} rounded-[2.5rem] shadow-xl flex flex-col border-[6px] border-white mb-6 overflow-hidden">
+                          <!-- 飾り：月と星 -->
+                          <div class="absolute top-0 right-12 flex flex-col items-center animate-moon opacity-60 z-10 origin-top">
+                             <div class="w-[1px] h-16 bg-stone-500/20"></div>
+                             <i class="fa-solid fa-moon text-2xl text-white drop-shadow-md"></i>
+                          </div>
+                          <div class="absolute top-0 right-24 flex flex-col items-center animate-star opacity-50 z-10 origin-top">
+                             <div class="w-[1px] h-10 bg-stone-500/20"></div>
+                             <i class="fa-solid fa-star text-lg text-white drop-shadow-md"></i>
+                          </div>
+                          
+                          <!-- 飾り：波 -->
+                          <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 55%; z-index: 0; border-radius: 0 0 2rem 2rem; overflow: hidden; pointer-events: none; background-image: ${waveBg}; background-size: 100% 100%; background-repeat: no-repeat; background-position: bottom;"></div>
+                          
+                          <!-- カード内容 -->
+                          <div class="relative z-10 flex-1 flex flex-col justify-center items-center text-center p-8">
+                              <div class="mb-8 flex items-center">
+                                  <span class="text-[10px] font-bold tracking-widest uppercase bg-white/60 px-3 py-1 rounded-full ${c.text}">${c.catTitle}</span>
+                                  ${progressHtml}
+                              </div>
+                              <h2 class="text-xl md:text-2xl font-bold text-stone-700 mb-6 leading-relaxed drop-shadow-sm text-balance-jp">${c.q}</h2>
+                              <div class="w-12 h-1 bg-white/50 rounded-full mb-6 mx-auto"></div>
+                              <p class="text-sm text-stone-500 italic leading-relaxed font-serif text-balance-jp">${c.en}</p>
+                          </div>
+                          
+                          <!-- カード下部ボタン -->
+                          <div class="relative z-20 w-full flex gap-3 p-6 pt-0">
+                             <button onclick="window.app.openMemoModal()" class="flex-1 bg-white/90 backdrop-blur text-stone-600 py-3 rounded-2xl text-sm font-bold shadow-sm hover:bg-white active:scale-95 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-pen-fancy text-accentPink"></i> メモ
+                             </button>
+                             <button onclick="window.app.goNext()" class="flex-1 bg-stone-700 text-white py-3 rounded-2xl text-sm font-bold shadow-lg hover:bg-stone-600 active:scale-95 transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid ${nextBtnIcon}"></i> ${nextBtnText}
+                             </button>
+                          </div>
+                       </div>
+                    </div>
+                `;
+            },
+
+            // カテゴリ完了画面を描画
+            renderCompletion: function() {
+                const el = document.getElementById('app');
+                const cat = this.state.currentCategory;
+                el.innerHTML = `
+                    <div class="flex flex-col min-h-[80vh] max-w-md mx-auto relative px-6 justify-center items-center fade-in text-center">
+                        <div class="w-24 h-24 rounded-full ${cat.color} flex items-center justify-center mb-6 shadow-lg animate-bounce">
+                             <i class="fa-solid fa-crown text-4xl ${cat.text}"></i>
+                        </div>
+                        <h2 class="text-2xl font-bold text-stone-700 mb-2">コンプリート！</h2>
+                        <p class="text-sm text-stone-400 mb-8">このカテゴリのカードを全て話し終えました。<br>素敵な時間になりましたね✨</p>
+                        <button onclick="window.app.switchTab('home')" class="w-full max-w-xs bg-stone-700 text-white py-4 rounded-2xl font-bold shadow-lg active:scale-95 transition-transform">ホームに戻る</button>
+                        <button onclick="window.app.selectCategory('${cat.id}')" class="mt-4 text-stone-400 text-sm font-bold underline">もう一度同じカテゴリをやる</button>
+                    </div>
+                `;
+            },
+
+            // ふりかえりログ画面を描画
+            renderLog: function() {
+                const el = document.getElementById('app');
+                const memos = this.data.memos;
+                let html = `
+                    <div class="pt-10 px-4 max-w-md mx-auto fade-in">
+                        <div class="text-center mb-8">
+                            <h1 class="text-xl font-bold text-stone-700 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-book-open text-accentPink"></i> ふりかえりログ
+                            </h1>
+                            <p class="text-xs text-stone-400 mt-1">これまでの記録 (${memos.length})</p>
+                        </div>
+                `;
+                if (memos.length === 0) {
+                    // メモが0件の場合
+                    html += `
+                        <div class="text-center py-20 text-stone-300 bg-white rounded-[2rem] border-2 border-dashed border-stone-200 mx-2">
+                          <i class="fa-solid fa-feather text-4xl mb-4 opacity-50"></i>
+                          <p class="text-sm font-bold text-stone-400">まだメモがありません</p>
+                        </div>
+                    `;
+                } else {
+                    // メモがある場合（新しい順に表示）
+                    html += `<div class="space-y-4">`;
+                    [...memos].reverse().forEach(memo => {
+                        const bgClass = memo.color || 'bg-gray-100';
+                        const textClass = memo.textClass || 'text-gray-500';
+                        html += `
+                            <div class="bg-white rounded-[1.5rem] p-5 shadow-sm relative transition-all border border-stone-100">
+                               <div class="flex items-center gap-2 mb-3">
+                                 <span class="text-[10px] px-3 py-1 rounded-full font-bold ${bgClass} ${textClass}">${memo.catTitle}</span>
+                               </div>
+                               <h4 class="text-sm font-bold text-stone-700 mb-3 leading-snug pr-2 text-balance-jp">${memo.question}</h4>
+                               <!-- メモ本文 (改行を反映) -->
+                               <div class="text-sm text-stone-600 whitespace-pre-wrap bg-[#F8F4EC] p-4 rounded-xl leading-relaxed">${memo.text}</div>
+                               <div class="flex justify-between items-center mt-3 pt-2 border-t border-stone-100">
+                                   <span class="text-xs text-stone-300 font-bold font-mono">${memo.date}</span>
+                                   <button onclick="window.app.askDelete(${memo.id})" class="text-stone-300 hover:text-red-400 p-2 mr-2 rounded-full hover:bg-red-50 transition-colors" aria-label="削除"><i class="fa-solid fa-trash-can"></i></button>
+                               </div>
+                            </div>
+                        `;
+                    });
+                    html += `</div>`;
+                }
+                html += `</div>`;
+                el.innerHTML = html;
+            },
+
+            // メモモーダルを開く
+            openMemoModal: function() {
+                const c = this.state.currentCard;
+                if (!c) return;
+                const modal = document.getElementById('memo-modal');
+                const modalContent = document.getElementById('memo-modal-content');
+                document.getElementById('modal-question-text').innerText = c.q;
+                document.getElementById('memo-input').value = '';
+                modal.classList.remove('hidden');
+                // アニメーション（下から上へ）
+                setTimeout(() => { 
+                    modal.classList.remove('opacity-0'); 
+                    modalContent.classList.remove('translate-y-10'); 
+                }, 10);
+            },
+
+            // メモモーダルを閉じる
+            closeMemoModal: function() {
+                const modal = document.getElementById('memo-modal');
+                const modalContent = document.getElementById('memo-modal-content');
+                modal.classList.add('opacity-0'); 
+                modalContent.classList.add('translate-y-10');
+                setTimeout(() => { modal.classList.add('hidden'); }, 300); // アニメーション後に隠す
+            },
+
+            // トースト通知を表示
+            showToast: function(msg) {
+                const toast = document.getElementById('toast');
+                toast.innerText = msg; toast.className = "show";
+                // 3秒後に消す
+                setTimeout(function(){ toast.className = toast.className.replace("show", ""); }, 3000);
+            },
+
+            // メモを保存
+            saveMemo: function() {
+                const text = document.getElementById('memo-input').value.trim();
+                if (!text) { 
+                    this.showToast('メッセージを入力してね ✍️'); 
+                    return; 
+                }
+                const c = this.state.currentCard;
+                const newMemo = {
+                    id: Date.now(),
+                    date: new Date().toLocaleString('ja-JP', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    question: c.q, 
+                    catTitle: c.catTitle, 
+                    text: text, 
+                    color: c.color, 
+                    waveColor: c.waveColor, 
+                    textClass: c.text
+                };
+                this.data.memos.push(newMemo);
+                try {
+                    // ローカルストレージに保存
+                    localStorage.setItem('ourBabyTime_v5_memos', JSON.stringify(this.data.memos));
+                    this.closeMemoModal();
+                    this.showToast('保存しました！✨');
+                } catch (e) {
+                    console.error("保存失敗:", e);
+                    this.showToast('エラーで保存できませんでした 😢');
+                }
+            },
+
+            // 削除確認モーダルを開く
+            askDelete: function(id) {
+                this.state.deletingId = id;
+                const modal = document.getElementById('delete-modal');
+                const content = document.getElementById('delete-modal-content');
+                modal.classList.remove('hidden');
+                // アニメーション（拡大）
+                setTimeout(() => { 
+                    content.classList.remove('scale-95', 'opacity-0'); 
+                    content.classList.add('scale-100', 'opacity-100'); 
+                }, 10);
+            },
+
+            // 削除確認モーダルを閉じる
+            closeDeleteModal: function() {
+                this.state.deletingId = null;
+                const modal = document.getElementById('delete-modal');
+                const content = document.getElementById('delete-modal-content');
+                content.classList.remove('scale-100', 'opacity-100'); 
+                content.classList.add('scale-95', 'opacity-0');
+                setTimeout(() => { modal.classList.add('hidden'); }, 200);
+            },
+
+        
+            // 削除を実行
+            executeDelete: function() {
+                if (this.state.deletingId) {
+                    this.data.memos = this.data.memos.filter(m => m.id !== this.state.deletingId);
+                    localStorage.setItem('ourBabyTime_v5_memos', JSON.stringify(this.data.memos));
+                    this.renderLog(); // ログ画面を再描画
+                    this.closeDeleteModal();
+                    this.showToast('削除しました 🗑️');
+                }
+            }
+        };
+
+        window.app = app;
+        // ページ読み込み完了時に初期化
+        window.onload = function() {
+            try {
+                app.init();
+            } catch (e) {
+                console.error("アプリの初期化に失敗しました:", e);
+                document.body.innerHTML = "<p>アプリの起動に失敗しました。ブラウザの設定でCookieやローカルストレージがブロックされていないか確認してください。</p>";
+            }
+        };
+    </script>
+</body>
+</html>
+
