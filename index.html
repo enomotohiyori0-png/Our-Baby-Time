@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="apple-mobile-web-app-title" content="Our Baby Time">
+    <meta name="application-name" content="Our Baby Time">
+    
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Our Baby Time</title>
@@ -393,7 +397,8 @@
                 if(linkFavicon) linkFavicon.href = dataUrl;
                 if(linkApple) linkApple.href = dataUrl;
                 
-                const manifest = { name: "Our Baby Time", short_name: "BabyTime", start_url: ".", display: "standalone", background_color: "#F8F4EC", theme_color: "#F8F4EC", icons: [{ src: dataUrl, sizes: "512x512", type: "image/png" }] };
+                // ★★★ アイコン名の修正箇所 (short_name を "Our Baby Time" に) ★★★
+                const manifest = { name: "Our Baby Time", short_name: "Our Baby Time", start_url: ".", display: "standalone", background_color: "#F8F4EC", theme_color: "#F8F4EC", icons: [{ src: dataUrl, sizes: "512x512", type: "image/png" }] };
                 const blob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
                 document.getElementById('dynamic-manifest').setAttribute('href', URL.createObjectURL(blob));
             },
@@ -765,12 +770,13 @@
                 el.innerHTML = html;
             },
 
-            // メモをシェアする機能
+            // ★★★ シェア文言の修正箇所 ★★★
             shareMemo: async function(id) {
                 const memo = this.data.memos.find(m => m.id === id);
                 if (!memo) return;
                 
-                const shareText = `Q. ${memo.question}\n\n${memo.text}\n\n${memo.date} - Our Baby Time`;
+                // ここの文言を「気持ちをシェアしたよ」に変更しました
+                const shareText = `Our Baby Timeで気持ちをシェアしたよ🕊️\n\n【 Q. ${memo.question} 】\n\n${memo.text}\n\n#OurBabyTime`;
                 
                 if (navigator.share) {
                     try {
