@@ -7,17 +7,25 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <title>Our Baby Time</title>
     
-    <!-- PWA Manifest -->
+    <meta property="og:title" content="Our Baby Time">
+    <meta property="og:description" content="妊娠中も産後も。家族の今の気持ちや未来のことを、カードを通して楽しくシェアするアプリ。">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://ourbabytime.github.io/Our-Baby-Time/">
+    <meta property="og:image" content="https://ourbabytime.github.io/Our-Baby-Time/ogp.png.JPG">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Our Baby Time">
+    <meta name="twitter:description" content="妊娠中も産後も。家族の今の気持ちや未来のことを、カードを通して楽しくシェアするアプリ。">
+    <meta name="twitter:image" content="https://ourbabytime.github.io/Our-Baby-Time/ogp.png.JPG">
+    
     <link rel="manifest" id="dynamic-manifest">
     <link rel="icon" id="dynamic-favicon">
     <link rel="apple-touch-icon" id="dynamic-apple-icon">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
     <script>
         tailwind.config = {
@@ -49,11 +57,12 @@
         /* スクロールバーを非表示 */
         ::-webkit-scrollbar { display: none; }
         
-        /* 日本語の改行をいい感じにする */
+        /* 日本語の改行調整 */
         .text-balance-jp {
             text-wrap: balance;
             word-break: keep-all;
             overflow-wrap: anywhere;
+            line-height: 2.3; /* ゆったりとした行間 */
         }
 
         /* アニメーション */
@@ -116,10 +125,8 @@
 </head>
 <body class="h-screen flex flex-col overflow-hidden select-none bg-[#F8F4EC]">
 
-    <!-- メインエリア -->
     <div id="app" class="flex-1 overflow-y-auto scroll-smooth safe-padding-bottom"></div>
 
-    <!-- ナビゲーション -->
     <nav class="fixed bottom-0 left-0 w-full bg-[#F8F4EC]/95 backdrop-blur-md border-t border-stone-200/50 pt-2 z-40 pb-safe-bottom">
         <div class="flex justify-around items-end max-w-md mx-auto h-16 px-4 mb-2">
             <button onclick="window.app.switchTab('home')" id="nav-home" class="flex flex-col items-center justify-end pb-3 w-16 h-full text-stone-400 transition-colors">
@@ -127,7 +134,6 @@
                 <span class="text-[10px] font-bold">ホーム</span>
             </button>
 
-            <!-- カードボタン（中央） -->
             <button onclick="window.app.switchTab('card')" class="group relative -top-4 bounce-click flex flex-col items-center">
                 <div id="nav-card-bg" class="w-14 h-14 rounded-full shadow-lg bg-accentPink text-white flex items-center justify-center transition-all duration-300 border-4 border-[#F8F4EC]">
                     <i class="fa-solid fa-layer-group text-lg"></i>
@@ -144,7 +150,6 @@
         </div>
     </nav>
 
-    <!-- メモモーダル -->
     <div id="memo-modal" class="fixed inset-0 bg-stone-800/40 backdrop-blur-sm z-50 hidden opacity-0 transition-opacity duration-300 flex items-end sm:items-center justify-center p-4">
         <div class="bg-white w-full max-w-sm rounded-[2rem] p-6 shadow-2xl mb-6 sm:mb-0 transform transition-transform duration-300 translate-y-10 relative overflow-hidden" id="memo-modal-content">
             <div class="absolute top-0 left-0 w-full h-2 bg-stone-100"></div>
@@ -170,7 +175,6 @@
         </div>
     </div>
 
-    <!-- 削除確認モーダル -->
     <div id="delete-modal" class="fixed inset-0 bg-stone-800/40 backdrop-blur-sm z-[60] hidden flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-xs rounded-[2rem] p-6 shadow-2xl text-center transform transition-all scale-95 opacity-0" id="delete-modal-content">
             <div class="w-12 h-12 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -185,10 +189,75 @@
         </div>
     </div>
 
-    <!-- トースト通知 -->
+    <div id="install-modal" class="fixed inset-0 bg-stone-800/60 backdrop-blur-sm z-[90] hidden flex items-end sm:items-center justify-center p-4 transition-opacity duration-300 opacity-0">
+        <div class="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl relative flex flex-col items-center text-center transform transition-transform duration-300 translate-y-10" id="install-modal-content">
+            <button onclick="window.app.closeInstallModal()" class="absolute top-4 right-4 w-8 h-8 bg-stone-100 rounded-full flex items-center justify-center text-stone-400 hover:bg-stone-200">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            
+            <div class="w-20 h-20 bg-[#F8F4EC] rounded-2xl flex items-center justify-center mb-6 shadow-inner">
+                <i class="fa-solid fa-mobile-screen-button text-4xl text-accentPink"></i>
+            </div>
+            
+            <h3 class="text-xl font-bold text-stone-700 mb-4" id="install-title">ホーム画面に追加</h3>
+            <p class="text-sm text-stone-500 leading-relaxed mb-6 text-balance-jp">
+                このアプリをホーム画面に追加すると、<br>すぐに開けて便利です✨
+            </p>
+            
+            <div id="install-steps" class="bg-[#F8F4EC] rounded-xl p-4 w-full text-left space-y-3 mb-2">
+                </div>
+            
+            <div class="mt-4 text-[10px] text-stone-400" id="install-note">
+                </div>
+        </div>
+    </div>
+
+    <div id="onboarding-modal" class="fixed inset-0 bg-stone-800/60 backdrop-blur-sm z-[80] hidden flex items-center justify-center p-4 transition-opacity duration-500 opacity-0">
+        <div class="bg-[#F8F4EC] w-full max-w-sm rounded-[2.5rem] shadow-2xl overflow-hidden relative flex flex-col min-h-[500px]">
+            
+            <div class="relative flex-1 bg-white m-2 rounded-[2rem] overflow-hidden shadow-inner">
+                <div class="onboarding-slide absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-transform duration-500 translate-x-0" data-step="0">
+                    <div class="w-24 h-24 bg-accentPink/20 rounded-full flex items-center justify-center mb-6 animate-bounce">
+                        <i class="fa-solid fa-heart text-4xl text-accentPink"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-stone-700 mb-2 text-balance-jp">妊娠中も、産後も。<br>ひとりの時も、家族とも。</h2>
+                    <p class="text-sm text-stone-500 leading-relaxed mt-2">「Our Baby Time」は、<br>あなたの気持ちに寄り添うアプリ。<br>今の思いをカードに乗せてみませんか？</p>
+                </div>
+
+                <div class="onboarding-slide absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-transform duration-500 translate-x-full" data-step="1">
+                    <div class="w-24 h-24 bg-blue-100 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-hand-holding-heart text-4xl text-blue-400"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-stone-700 mb-2 text-balance-jp">大切なお約束は<br>「否定しないこと」</h2>
+                    <p class="text-sm text-stone-500 leading-relaxed mt-2">違う意見も「そうなんだ」と受け止めて。<br>答えたくない質問は<br>スキップしても大丈夫です🕊️</p>
+                </div>
+
+                <div class="onboarding-slide absolute inset-0 flex flex-col items-center justify-center p-6 text-center transition-transform duration-500 translate-x-full" data-step="2">
+                    <div class="w-24 h-24 bg-yellow-100 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-pen-fancy text-4xl text-yellow-500"></i>
+                    </div>
+                    <h2 class="text-2xl font-bold text-stone-700 mb-2 text-balance-jp">優しい時間を<br>過ごしましょう</h2>
+                    <p class="text-sm text-stone-500 leading-relaxed mt-2">ふと立ち止まって考えたり、<br>パートナーとシェアしたり。<br>かけがえのない時間を記録に残そう✨</p>
+                </div>
+            </div>
+
+            <div class="p-6 pb-8">
+                <div class="flex justify-center gap-2 mb-6">
+                    <div class="w-2 h-2 rounded-full bg-accentPink transition-all duration-300 step-dot"></div>
+                    <div class="w-2 h-2 rounded-full bg-stone-200 transition-all duration-300 step-dot"></div>
+                    <div class="w-2 h-2 rounded-full bg-stone-200 transition-all duration-300 step-dot"></div>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="window.app.skipOnboarding()" class="flex-1 py-4 rounded-2xl text-stone-400 font-bold text-sm hover:bg-stone-100 transition-colors">スキップ</button>
+                    <button onclick="window.app.nextOnboarding()" id="onboarding-next-btn" class="flex-[2] py-4 rounded-2xl bg-stone-700 text-white font-bold text-sm shadow-lg shadow-stone-300 active:scale-95 transition-transform">次へ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div id="toast">保存しました！✨</div>
 
-    <!-- JavaScript -->
     <script>
         const app = {
             data: {
@@ -197,66 +266,66 @@
                         id: 'pink', title: '気持ちをシェア', subtitle: 'Feelings',
                         color: 'bg-[#FCE7F3]', waveColor: '#FBCFE8', text: 'text-[#DB2777]', icon: 'fa-heart',
                         questions: [
-                            { q: '妊娠前と今とで変わったことは何かある？', en: 'What has changed since before pregnancy?' },
-                            { q: '妊娠を機に「変わりたい」「成長したい」と感じることは？', en: 'Is there anything you want to change or improve?' },
-                            { q: '妊娠が分かったときどんな気持ちになった？', en: 'How did you feel when you found out?' },
-                            { q: '妊娠していちばん嬉しかったことは何？', en: 'What has been the happiest moment?' },
-                            { q: '妊娠していちばん不安に感じることは何？', en: 'What are you most anxious about?' },
+                            { q: '最近、暮らしや<br>気持ちの中で変わったと<br>感じることはある？', en: 'Have you noticed any changes in your daily life or feelings recently?' },
+                            { q: 'これからの生活で<br>「こうなりたいな」と<br>思う変化や成長はある？', en: 'What changes or personal growth do you hope to achieve in your life from now on?' },
+                            { q: '赤ちゃんを迎えることを<br>意識したとき、<br>どんな気持ちになった？', en: 'How do you feel when you think about welcoming your baby?' },
+                            { q: 'いちばん嬉しかったことや、<br>心が動いた瞬間はどんなとき？', en: 'What has made you the happiest or moved you emotionally recently?' },
+                            { q: '今、家族やパートナーに<br>話してみたいけれど、<br>まだ伝えていない<br>思いはありますか？', en: 'Are there any thoughts you want to share with your family or partner but haven’t yet?' },
                         ]
                     },
                     {
-                        id: 'orange', title: '出産をイメージ', subtitle: 'Birth',
+                        id: 'orange', title: '家族との暮らし', subtitle: 'Family Life',
                         color: 'bg-[#FFEDD5]', waveColor: '#FED7AA', text: 'text-[#EA580C]', icon: 'fa-sun',
                         questions: [
-                            { q: '話題にしづらいけど本当は話したいことは？', en: 'Is there anything difficult to bring up but you want to discuss?' },
-                            { q: '出産についてどんなイメージを持っている？', en: 'What is your image of childbirth?' },
-                            { q: '出産時にパートナーや家族にいてほしい？どうして？', en: 'Do you want your partner/family present at birth? Why?' },
-                            { q: '妊娠や出産で「大切にしたいこと」は何？', en: 'What do you want to cherish during pregnancy and birth?' },
-                            { q: '妊娠・出産を通して 家族としてどんなふうに 成長したい?', en: 'How would you like to grow as a family through pregnancy and giving birth?' },
+                            { q: '家族として新しく始めたい<br>習慣や楽しみにしている<br>ことは何ですか？', en: 'What new habits or enjoyable activities would you like to start as a family?' },
+                            { q: '家族に呼んでもらいたい<br>名前や呼び方は何ですか？', en: 'What name or nickname would you like your family to call you?' },
+                            { q: '大事な場面で<br>そばにいてほしい人は誰？<br>どうしてその人？', en: 'Who do you want by your side in important moments, and why?' },
+                            { q: 'これからの生活で<br>「大切にしたい」<br>と思うことは何？', en: 'What are the things you want to prioritize in your daily life from now on?' },
+                            { q: '家族としてどんなふうに<br>変わっていきたいと思う？', en: 'How would you like to grow or change as a family?' },
                         ]
                     },
                     {
-                        id: 'blue', title: '育児を考える', subtitle: 'Parenting',
+                        id: 'blue', title: '育児のこと', subtitle: 'Parenting',
                         color: 'bg-[#DBEAFE]', waveColor: '#BFDBFE', text: 'text-[#2563EB]', icon: 'fa-baby',
                         questions: [
-                            { q: '赤ちゃんが産まれたらどんな遊びを一緒にしたい？', en: 'What kind of games do you want to play with the baby?' },
-                            { q: '赤ちゃんにどんなことを伝えてきたい？', en: 'What values do you want to pass on?' },
-                            { q: '赤ちゃんが産まれたらどんな生活になると思う？', en: 'What do you think life will be like?' },
-                            { q: 'これからの育児で「一番楽しみ」なことは？', en: 'What are you looking forward to most?' },
-                            { q: 'これからの育児で「一番不安」なことは？', en: 'What are you most worried about?' },
+                            { q: '赤ちゃんと一緒に<br>どんなことをしてみたい？', en: 'What activities would you like to do with your baby?' },
+                            { q: 'これから子どもに<br>どんなことを<br>伝えていきたい？', en: 'What values or lessons do you want to pass on to your child?' },
+                            { q: '子どもが生まれたら、<br>どんな毎日に<br>なりそうだと思う？', en: 'What do you imagine your daily life will be like after your child is born?' },
+                            { q: 'これからの育児で、<br>楽しみにしていることは何？', en: 'What aspects of parenting are you looking forward to?' },
+                            { q: 'これからの育児で、<br>不安に思うことは何？', en: 'What aspects of parenting make you feel anxious or uncertain?' },
                         ]
                     },
                     {
-                        id: 'green', title: '家族・パートナー', subtitle: 'Family',
+                        id: 'green', title: 'パートナー・家族', subtitle: 'Partner',
                         color: 'bg-[#DCFCE7]', waveColor: '#BBF7D0', text: 'text-[#16A34A]', icon: 'fa-users',
                         questions: [
-                            { q: 'パートナーや家族が不安を感じていたらどう支えたい？', en: 'How would you support your partner/family if they feel anxious?' },
-                            { q: 'パートナー・家族に感謝していることは何？', en: 'What do you appreciate about your partner/family?' },
-                            { q: 'パートナーや家族にしてもらって嬉しかったことは？', en: 'What made you happy that they did for you?' },
-                            { q: '不安を感じたときどんなふうにサポートしてほしい？', en: 'How do you want to be supported when anxious?' },
-                            { q: 'お互いに支え合うためにどんなことができそう？', en: 'What can we do to support each other?' },
+                            { q: 'これまで家族みんなで<br>過ごしてきた中で<br>心に残っている<br>大切な思い出は？', en: 'What cherished memories do you have from the time spent together as a family?' },
+                            { q: '大切な人に、いま伝えたい<br>感謝の気持ちはある？', en: 'Is there anyone important to whom you want to express gratitude right now?' },
+                            { q: '最近してもらって<br>嬉しかったことは何？', en: 'What recent actions from others made you feel happy or appreciated?' },
+                            { q: '自分が不安なとき<br>どんなふうに<br>寄り添ってもらえたら<br>安心できそう？', en: 'When you feel anxious, how would you like someone to support or comfort you?' },
+                            { q: 'これから一緒に<br>支え合うために<br>できそうなことは<br>何だと思う？', en: 'What can you do together to continue supporting each other in the future?' },
                         ]
                     },
                     {
-                        id: 'purple', title: '自分自身', subtitle: 'Me Time',
+                        id: 'purple', title: '自分のこと', subtitle: 'Me Time',
                         color: 'bg-[#F3E8FF]', waveColor: '#E9D5FF', text: 'text-[#9333EA]', icon: 'fa-star',
                         questions: [
-                            { q: '自分が子どもだった頃の思い出で、親にしてもらって嬉しかったことは？', en: 'What is a happy childhood memory with your parents?' },
-                            { q: '自分の親や家族に話したいこと、聞きたいことはある？', en: 'Is there anything you want to ask or tell your parents?' },
-                            { q: '大事にしたい「自分だけの時間」どんなもの？', en: 'What kind of "me time" do you want to cherish?' },
-                            { q: '妊娠期の食事や体調管理について思うことは？', en: 'Thoughts on diet and health management?' },
-                            { q: '赤ちゃんの名前についてどう考えてる？', en: 'Any thoughts on the baby\'s name?' },
+                            { q: '子どもの頃の思い出で<br>今も心に残っている<br>温かい出来事は？', en: 'What warm memories from your childhood still stay in your heart?' },
+                            { q: '自分の親や家族に<br>いま伝えたいことや<br>聞いてみたいことはある？', en: 'Is there anything you want to tell or ask your parents or family now?' },
+                            { q: '大切にしたい<br>「自分の時間」は<br>どんな時間？', en: 'What kind of personal time is most important to you?' },
+                            { q: '普段の生活で意識している<br>体調や健康のことはある？', en: 'Are there any health or lifestyle practices you pay attention to in your daily life?' },
+                            { q: '名前や将来への願いに<br>込めたい思いは？', en: 'What hopes or intentions do you want to put into your child’s name or future?' },
                         ]
                     },
                     {
-                        id: 'red', title: '未来を描く', subtitle: 'Future',
+                        id: 'red', title: '未来のこと', subtitle: 'Future',
                         color: 'bg-[#FEE2E2]', waveColor: '#FECACA', text: 'text-[#DC2626]', icon: 'fa-wand-magic-sparkles',
                         questions: [
-                            { q: '家族で過ごす「理想の休日」はどんなもの？', en: 'What is your ideal family holiday?' },
-                            { q: '妊娠中に「これを一緒にやってみたいな」と思うことは？', en: 'What do you want to do together during pregnancy?' },
-                            { q: '大事にしたい家族の時間ってどんな時間？', en: 'What kind of family time do you want to value?' },
-                            { q: '産後に家族でやりたいこと、楽しみにしていることは？', en: 'What do you look forward to doing after birth?' },
-                            { q: 'これから家族として一緒に大切にしたいことは何？', en: 'What do you want to cherish together as a family?' },
+                            { q: '家族で過ごす<br>「理想の休日」は<br>どんな日？', en: 'What would your ideal family holiday look like?' },
+                            { q: 'これから一緒に<br>やってみたいことは何？', en: 'What activities would you like to try together in the future?' },
+                            { q: '家族として大事にしたい時間<br>って、どんな時間？', en: 'What family time do you want to cherish the most?' },
+                            { q: '子どもが生まれた<br>あとの生活で楽しみに<br>していることは何？', en: 'What are you looking forward to in your life after your child is born?' },
+                            { q: 'これから家族として<br>一緒に大切にして<br>いきたいことは何？', en: 'What values or practices do you want to maintain as a family moving forward?' },
                         ]
                     },
                 ],
@@ -269,7 +338,9 @@
                 progress: 0, // カテゴリモード時の進捗
                 currentCategory: null, // 現在選択中のカテゴリ
                 currentCard: null, // 現在表示中のカード
-                deletingId: null // 削除確認中のメモID
+                deletingId: null, // 削除確認中のメモID
+                onboardingStep: 0, // チュートリアルのステップ
+                deferredPrompt: null // PWAインストールプロンプト保存用
             },
 
             // アプリ初期化
@@ -278,13 +349,21 @@
                     // v5_memos をキーにしてローカルストレージからメモを読み込む
                     const saved = localStorage.getItem('ourBabyTime_v5_memos');
                     if (saved) this.data.memos = JSON.parse(saved);
-                } catch (e) { 
+                } catch (e) { 
                     console.error("メモの読み込みに失敗:", e);
                 }
+
+                // PWAインストールイベントのリスナー
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault();
+                    this.state.deferredPrompt = e;
+                    this.renderHome(); // ボタンを表示するために再描画
+                });
 
                 this.generateAssets(); // PWA用のアセットを動的生成
                 this.renderHome(); // ホーム画面を描画
                 this.updateNav(); // ナビゲーションの状態を更新
+                this.checkFirstVisit(); // 初回訪問チェック
             },
 
             // PWA用アセット（アイコン、マニフェスト）を動的生成
@@ -445,12 +524,10 @@
                 }
             },
 
-            // 波形のSVGデータを生成
+            // 波形のSVGデータを生成（修正済み：シングルクォーテーション + encodeURIComponent）
             getWaveSVG: function(color) {
-                // このSVGパスが波の形を定義しています
                 const svg = `<svg viewBox="0 0 500 250" xmlns="http://www.w3.org/2000/svg"><path d="M0,150 C150,260 350,40 500,150 L500,250 L0,250 Z" fill="${color}" /></svg>`;
-                // SVGをBase64エンコードしてCSSのURLとして使えるようにする
-                return `url("data:image/svg+xml;base64,${btoa(svg)}")`;
+                return `url('data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}')`;
             },
 
             // ホーム画面を描画
@@ -461,7 +538,6 @@
                         <div class="text-center mb-10">
                             <h1 class="text-3xl font-bold text-stone-600 mb-2 tracking-wide relative inline-block">
                                 <span class="relative z-10">Our Baby Time</span>
-                                <!-- 黄色のアンダーライン -->
                                 <span class="absolute -bottom-1 left-0 w-full h-3 bg-yellow-100 -z-0 rounded-full transform -rotate-1"></span>
                             </h1>
                             <p class="text-xs text-stone-400 mt-2 font-bold">妊娠期の気持ちをシェアするアプリ</p>
@@ -471,21 +547,17 @@
                 this.data.categories.forEach((cat) => {
                     const waveBg = this.getWaveSVG(cat.waveColor);
                     
-                    // ★★★ 角丸を 'rounded-3xl' に統一 ★★★
                     const borderRadiusClass = 'rounded-3xl'; // 大きめの角丸で統一
 
                     html += `
-                        <button onclick="window.app.selectCategory('${cat.id}')" 
+                        <button onclick="window.app.selectCategory('${cat.id}')" 
                             class="${cat.color} ${borderRadiusClass} relative p-4 shadow-sm hover:shadow-md active:scale-95 transition-all flex flex-col items-center justify-center text-center aspect-square overflow-hidden group">
                             
-                            <!-- 波形の背景 (中身のデザイン) -->
                             <div class="absolute bottom-0 left-0 w-full h-1/2 opacity-70" style="background-image: ${waveBg}; background-size: cover; background-repeat: no-repeat; background-position: bottom;"></div>
                             
-                            <!-- アイコン (中身のデザイン) -->
                             <div class="relative z-10 w-12 h-12 flex items-center justify-center bg-white/80 backdrop-blur-sm rounded-full mb-3 ${cat.text} shadow-sm group-hover:scale-110 transition-transform">
                                 <i class="fa-solid ${cat.icon} text-xl"></i>
                             </div>
-                            <!-- テキスト (中身のデザイン) -->
                             <h3 class="relative z-10 font-bold text-sm text-stone-700">${cat.title}</h3>
                             <p class="relative z-10 text-[10px] opacity-60 mt-1 text-stone-600 font-bold">${cat.subtitle}</p>
                         </button>
@@ -493,7 +565,6 @@
                 });
                 html += `
                         </div>
-                        <!-- ボタン -->
                         <div class="mt-8 space-y-3">
                              <button onclick="window.app.shuffleAll()" class="w-full bg-stone-700 text-white p-5 rounded-2xl flex items-center justify-center gap-3 shadow-lg shadow-stone-300 active:scale-95 transition-transform">
                                 <i class="fa-solid fa-shuffle"></i>
@@ -502,6 +573,11 @@
                              <button onclick="window.app.switchTab('list')" class="w-full bg-white text-stone-500 p-4 rounded-2xl flex items-center justify-center gap-3 shadow-sm border border-stone-100 active:scale-95 transition-transform">
                                 <i class="fa-solid fa-list-ul text-stone-400"></i>
                                 <span class="font-bold text-sm">全ての質問リストを見る</span>
+                             </button>
+                             
+                             <button onclick="window.app.showInstallPrompt()" class="w-full bg-stone-100 text-stone-400 p-3 rounded-xl flex items-center justify-center gap-2 text-xs font-bold hover:bg-stone-200 transition-colors">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                                アプリとして保存
                              </button>
                         </div>
                     </div>
@@ -515,7 +591,6 @@
                 let html = `
                     <div class="pt-10 px-4 max-w-md mx-auto fade-in">
                         <div class="text-center mb-6 relative">
-                            <!-- 戻るボタン -->
                             <button onclick="window.app.switchTab('home')" class="absolute left-0 top-1 text-stone-400 w-8 h-8 flex items-center justify-center rounded-full hover:bg-stone-100">
                                 <i class="fa-solid fa-arrow-left"></i>
                             </button>
@@ -526,7 +601,6 @@
                 this.data.categories.forEach(cat => {
                     html += `
                         <div>
-                            <!-- カテゴリ見出し -->
                             <div class="flex items-center gap-2 mb-3 px-1">
                                 <div class="w-6 h-6 rounded-full flex items-center justify-center bg-white ${cat.text} shadow-sm text-xs">
                                     <i class="fa-solid ${cat.icon}"></i>
@@ -578,9 +652,7 @@
 
                 el.innerHTML = `
                     <div class="flex flex-col min-h-[80vh] max-w-md mx-auto relative px-6 py-6 justify-center fade-in">
-                       <!-- カード本体 -->
-                       <div class="relative w-full aspect-[3/4] ${c.color} rounded-[2.5rem] shadow-xl flex flex-col border-[6px] border-white mb-6 overflow-hidden">
-                          <!-- 飾り：月と星 -->
+                        <div class="relative w-full aspect-[3/4] ${c.color} rounded-[2.5rem] shadow-xl flex flex-col border-[6px] border-white mb-6 overflow-hidden">
                           <div class="absolute top-0 right-12 flex flex-col items-center animate-moon opacity-60 z-10 origin-top">
                              <div class="w-[1px] h-16 bg-stone-500/20"></div>
                              <i class="fa-solid fa-moon text-2xl text-white drop-shadow-md"></i>
@@ -590,10 +662,8 @@
                              <i class="fa-solid fa-star text-lg text-white drop-shadow-md"></i>
                           </div>
                           
-                          <!-- 飾り：波 -->
                           <div style="position: absolute; bottom: 0; left: 0; width: 100%; height: 55%; z-index: 0; border-radius: 0 0 2rem 2rem; overflow: hidden; pointer-events: none; background-image: ${waveBg}; background-size: 100% 100%; background-repeat: no-repeat; background-position: bottom;"></div>
                           
-                          <!-- カード内容 -->
                           <div class="relative z-10 flex-1 flex flex-col justify-center items-center text-center p-8">
                               <div class="mb-8 flex items-center">
                                   <span class="text-[10px] font-bold tracking-widest uppercase bg-white/60 px-3 py-1 rounded-full ${c.text}">${c.catTitle}</span>
@@ -604,7 +674,6 @@
                               <p class="text-sm text-stone-500 italic leading-relaxed font-serif text-balance-jp">${c.en}</p>
                           </div>
                           
-                          <!-- カード下部ボタン -->
                           <div class="relative z-20 w-full flex gap-3 p-6 pt-0">
                              <button onclick="window.app.openMemoModal()" class="flex-1 bg-white/90 backdrop-blur text-stone-600 py-3 rounded-2xl text-sm font-bold shadow-sm hover:bg-white active:scale-95 transition-all flex items-center justify-center gap-2">
                                 <i class="fa-solid fa-pen-fancy text-accentPink"></i> メモ
@@ -613,7 +682,7 @@
                                 <i class="fa-solid ${nextBtnIcon}"></i> ${nextBtnText}
                              </button>
                           </div>
-                       </div>
+                        </div>
                     </div>
                 `;
             },
@@ -622,6 +691,17 @@
             renderCompletion: function() {
                 const el = document.getElementById('app');
                 const cat = this.state.currentCategory;
+                
+                // ★★★ 紙吹雪を発射！ ★★★
+                if(window.confetti) {
+                    confetti({
+                        particleCount: 150,
+                        spread: 70,
+                        origin: { y: 0.6 },
+                        colors: ['#FF8BA7', '#F472B6', '#FBBF24', '#60A5FA']
+                    });
+                }
+
                 el.innerHTML = `
                     <div class="flex flex-col min-h-[80vh] max-w-md mx-auto relative px-6 justify-center items-center fade-in text-center">
                         <div class="w-24 h-24 rounded-full ${cat.color} flex items-center justify-center mb-6 shadow-lg animate-bounce">
@@ -668,11 +748,13 @@
                                  <span class="text-[10px] px-3 py-1 rounded-full font-bold ${bgClass} ${textClass}">${memo.catTitle}</span>
                                </div>
                                <h4 class="text-sm font-bold text-stone-700 mb-3 leading-snug pr-2 text-balance-jp">${memo.question}</h4>
-                               <!-- メモ本文 (改行を反映) -->
                                <div class="text-sm text-stone-600 whitespace-pre-wrap bg-[#F8F4EC] p-4 rounded-xl leading-relaxed">${memo.text}</div>
                                <div class="flex justify-between items-center mt-3 pt-2 border-t border-stone-100">
                                    <span class="text-xs text-stone-300 font-bold font-mono">${memo.date}</span>
-                                   <button onclick="window.app.askDelete(${memo.id})" class="text-stone-300 hover:text-red-400 p-2 mr-2 rounded-full hover:bg-red-50 transition-colors" aria-label="削除"><i class="fa-solid fa-trash-can"></i></button>
+                                   <div class="flex gap-1">
+                                       <button onclick="window.app.shareMemo(${memo.id})" class="text-stone-300 hover:text-blue-400 p-2 rounded-full hover:bg-blue-50 transition-colors" aria-label="シェア"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+                                       <button onclick="window.app.askDelete(${memo.id})" class="text-stone-300 hover:text-red-400 p-2 rounded-full hover:bg-red-50 transition-colors" aria-label="削除"><i class="fa-solid fa-trash-can"></i></button>
+                                   </div>
                                </div>
                             </div>
                         `;
@@ -683,19 +765,43 @@
                 el.innerHTML = html;
             },
 
+            // メモをシェアする機能
+            shareMemo: async function(id) {
+                const memo = this.data.memos.find(m => m.id === id);
+                if (!memo) return;
+                
+                const shareText = `Q. ${memo.question}\n\n${memo.text}\n\n${memo.date} - Our Baby Time`;
+                
+                if (navigator.share) {
+                    try {
+                        await navigator.share({
+                            title: 'Our Baby Time メモ',
+                            text: shareText,
+                        });
+                    } catch (err) {
+                        console.log('シェアがキャンセルされました');
+                    }
+                } else {
+                    // シェア非対応ならクリップボードにコピー
+                    navigator.clipboard.writeText(shareText).then(() => {
+                        this.showToast('コピーしました！📋');
+                    });
+                }
+            },
+
             // メモモーダルを開く
             openMemoModal: function() {
                 const c = this.state.currentCard;
                 if (!c) return;
                 const modal = document.getElementById('memo-modal');
                 const modalContent = document.getElementById('memo-modal-content');
-                document.getElementById('modal-question-text').innerText = c.q;
+                document.getElementById('modal-question-text').innerText = c.q.replace(/<br>/g, ''); // 改行タグを除去して表示
                 document.getElementById('memo-input').value = '';
                 modal.classList.remove('hidden');
                 // アニメーション（下から上へ）
-                setTimeout(() => { 
-                    modal.classList.remove('opacity-0'); 
-                    modalContent.classList.remove('translate-y-10'); 
+                setTimeout(() => { 
+                    modal.classList.remove('opacity-0'); 
+                    modalContent.classList.remove('translate-y-10'); 
                 }, 10);
             },
 
@@ -703,7 +809,7 @@
             closeMemoModal: function() {
                 const modal = document.getElementById('memo-modal');
                 const modalContent = document.getElementById('memo-modal-content');
-                modal.classList.add('opacity-0'); 
+                modal.classList.add('opacity-0'); 
                 modalContent.classList.add('translate-y-10');
                 setTimeout(() => { modal.classList.add('hidden'); }, 300); // アニメーション後に隠す
             },
@@ -719,19 +825,19 @@
             // メモを保存
             saveMemo: function() {
                 const text = document.getElementById('memo-input').value.trim();
-                if (!text) { 
-                    this.showToast('メッセージを入力してね ✍️'); 
-                    return; 
+                if (!text) { 
+                    this.showToast('メッセージを入力してね ✍️'); 
+                    return; 
                 }
                 const c = this.state.currentCard;
                 const newMemo = {
                     id: Date.now(),
                     date: new Date().toLocaleString('ja-JP', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
-                    question: c.q, 
-                    catTitle: c.catTitle, 
-                    text: text, 
-                    color: c.color, 
-                    waveColor: c.waveColor, 
+                    question: c.q.replace(/<br>/g, ''), // 保存時は改行タグを除去
+                    catTitle: c.catTitle, 
+                    text: text, 
+                    color: c.color, 
+                    waveColor: c.waveColor, 
                     textClass: c.text
                 };
                 this.data.memos.push(newMemo);
@@ -753,9 +859,9 @@
                 const content = document.getElementById('delete-modal-content');
                 modal.classList.remove('hidden');
                 // アニメーション（拡大）
-                setTimeout(() => { 
-                    content.classList.remove('scale-95', 'opacity-0'); 
-                    content.classList.add('scale-100', 'opacity-100'); 
+                setTimeout(() => { 
+                    content.classList.remove('scale-95', 'opacity-0'); 
+                    content.classList.add('scale-100', 'opacity-100'); 
                 }, 10);
             },
 
@@ -764,7 +870,7 @@
                 this.state.deletingId = null;
                 const modal = document.getElementById('delete-modal');
                 const content = document.getElementById('delete-modal-content');
-                content.classList.remove('scale-100', 'opacity-100'); 
+                content.classList.remove('scale-100', 'opacity-100'); 
                 content.classList.add('scale-95', 'opacity-0');
                 setTimeout(() => { modal.classList.add('hidden'); }, 200);
             },
@@ -779,6 +885,153 @@
                     this.closeDeleteModal();
                     this.showToast('削除しました 🗑️');
                 }
+            },
+
+            // --- PWAインストール関連 ---
+
+            // インストールプロンプト表示
+            showInstallPrompt: function() {
+                // iOSかどうか判定
+                const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+                const modal = document.getElementById('install-modal');
+                const content = document.getElementById('install-modal-content');
+                const title = document.getElementById('install-title');
+                const steps = document.getElementById('install-steps');
+                const note = document.getElementById('install-note');
+                
+                if (isIOS) {
+                    // iOSならガイドモーダルを表示
+                    title.innerText = "ホーム画面に追加";
+                    steps.innerHTML = `
+                        <div class="flex items-center gap-3 text-stone-600 text-sm font-bold">
+                            <span class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs shadow-sm">1</span>
+                            <span>下の <i class="fa-solid fa-arrow-up-from-bracket text-blue-500 mx-1"></i> (シェア) をタップ</span>
+                        </div>
+                        <div class="w-[1px] h-3 bg-stone-300 ml-3"></div>
+                        <div class="flex items-center gap-3 text-stone-600 text-sm font-bold">
+                            <span class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs shadow-sm">2</span>
+                            <span>「ホーム画面に追加」を選択</span>
+                        </div>
+                         <div class="w-[1px] h-3 bg-stone-300 ml-3"></div>
+                        <div class="flex items-center gap-3 text-stone-600 text-sm font-bold">
+                            <span class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs shadow-sm">3</span>
+                            <span>右上の「追加」をタップ</span>
+                        </div>
+                    `;
+                    note.innerText = "※Safariブラウザで開いている必要があります";
+                    
+                    modal.classList.remove('hidden');
+                    setTimeout(() => { 
+                        modal.classList.remove('opacity-0'); 
+                        content.classList.remove('translate-y-10'); 
+                    }, 10);
+
+                } else if (this.state.deferredPrompt) {
+                    // Android/PCなら標準のプロンプトを表示
+                    this.state.deferredPrompt.prompt();
+                    this.state.deferredPrompt.userChoice.then((choiceResult) => {
+                        if (choiceResult.outcome === 'accepted') {
+                            this.state.deferredPrompt = null;
+                        }
+                    });
+                } else {
+                    // Androidだがイベントが来ていない場合（すでにインストール済み、または非対応）
+                    // 手動ガイドを表示
+                    title.innerText = "アプリをインストール";
+                    steps.innerHTML = `
+                        <div class="flex items-center gap-3 text-stone-600 text-sm font-bold">
+                            <span class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs shadow-sm">1</span>
+                            <span>ブラウザ右上の <i class="fa-solid fa-ellipsis-vertical text-stone-400 mx-1"></i> (メニュー) をタップ</span>
+                        </div>
+                        <div class="w-[1px] h-3 bg-stone-300 ml-3"></div>
+                        <div class="flex items-center gap-3 text-stone-600 text-sm font-bold">
+                            <span class="w-6 h-6 bg-white rounded-full flex items-center justify-center text-xs shadow-sm">2</span>
+                            <span>「アプリをインストール」<br>または「ホーム画面に追加」を選択</span>
+                        </div>
+                    `;
+                    note.innerText = "※Chromeブラウザでの利用を推奨します";
+                    
+                    modal.classList.remove('hidden');
+                    setTimeout(() => { 
+                        modal.classList.remove('opacity-0'); 
+                        content.classList.remove('translate-y-10'); 
+                    }, 10);
+                }
+            },
+
+            // インストールモーダルを閉じる
+            closeInstallModal: function() {
+                const modal = document.getElementById('install-modal');
+                const content = document.getElementById('install-modal-content');
+                modal.classList.add('opacity-0');
+                content.classList.add('translate-y-10');
+                setTimeout(() => { modal.classList.add('hidden'); }, 300);
+            },
+
+            // --- ここからチュートリアル関連 ---
+
+            // 初回訪問チェック
+            checkFirstVisit: function() {
+                // ローカルストレージに 'visited' がない場合だけ表示
+                if (!localStorage.getItem('ourBabyTime_v5_visited')) {
+                    setTimeout(() => {
+                        const modal = document.getElementById('onboarding-modal');
+                        modal.classList.remove('hidden');
+                        setTimeout(() => modal.classList.remove('opacity-0'), 50);
+                    }, 1000); // 1秒後にふわっと表示
+                }
+            },
+
+            // 次のスライドへ
+            nextOnboarding: function() {
+                if (this.state.onboardingStep < 2) {
+                    this.state.onboardingStep++;
+                    this.updateOnboardingSlide();
+                } else {
+                    this.closeOnboarding();
+                }
+            },
+
+            // スライドの表示更新
+            updateOnboardingSlide: function() {
+                const slides = document.querySelectorAll('.onboarding-slide');
+                const dots = document.querySelectorAll('.step-dot');
+                const btn = document.getElementById('onboarding-next-btn');
+
+                slides.forEach((slide, index) => {
+                    const diff = index - this.state.onboardingStep;
+                    // スライドの移動アニメーション
+                    slide.style.transform = `translateX(${diff * 100}%)`;
+                    slide.style.opacity = diff === 0 ? '1' : '0';
+                });
+
+                // ドットの色変更
+                dots.forEach((dot, index) => {
+                    dot.className = `w-2 h-2 rounded-full transition-all duration-300 step-dot ${index === this.state.onboardingStep ? 'bg-accentPink w-4' : 'bg-stone-200'}`;
+                });
+
+                // 最後のページならボタンの文字を変える
+                if (this.state.onboardingStep === 2) {
+                    btn.innerText = "はじめる";
+                    btn.classList.remove('bg-stone-700');
+                    btn.classList.add('bg-accentPink');
+                }
+            },
+
+            // チュートリアルを終了（スキップ）
+            skipOnboarding: function() {
+                this.closeOnboarding();
+            },
+
+            // 閉じて、訪問済みフラグを立てる
+            closeOnboarding: function() {
+                const modal = document.getElementById('onboarding-modal');
+                modal.classList.add('opacity-0');
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    // ★ここで「見たよ」という記録をつける
+                    localStorage.setItem('ourBabyTime_v5_visited', 'true');
+                }, 500);
             }
         };
 
@@ -795,4 +1048,3 @@
     </script>
 </body>
 </html>
-
